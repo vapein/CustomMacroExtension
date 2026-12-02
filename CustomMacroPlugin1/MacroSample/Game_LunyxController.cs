@@ -45,7 +45,6 @@ namespace CustomMacroPlugin1.MacroSample
     {
         private const int DefaultTriggerThreshold = 0;
         private const int ForwardMovementThreshold = 80;
-        private const int StickCenter = 128;
         private const double StickScale = 127.0;
         private const double ShakeFrequencyHz = 17.0;
 
@@ -188,15 +187,11 @@ namespace CustomMacroPlugin1.MacroSample
             if (!firing || !MainGate[3].Enable)
                 return;
 
-            if (MainGate[3][1].Enable)
-            {
-                int direction = MainGate[3][0].Enable ? -1 : 1;
-                int yOffset = direction * (int)Math.Round(Settings.RecoilStrength);
-                VirtualDS4.RY = ClampAxis(VirtualDS4.RY + yOffset);
-            }
+            int direction = MainGate[3][0].Enable ? -1 : 1;
+            int yOffset = direction * (int)Math.Round(Settings.RecoilStrength);
+            VirtualDS4.RY = ClampAxis(VirtualDS4.RY + yOffset);
 
-            // The X-axis feature is independently switchable; it no longer applies
-            // merely because the parent Y-axis AntiRecoil node is enabled.
+            // X-axis correction has its own switch and does not run by default.
             if (MainGate[3][2].Enable)
             {
                 int xOffset = (int)Math.Round(Settings.XAxisRecoil);
