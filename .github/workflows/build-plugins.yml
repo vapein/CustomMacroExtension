@@ -36,11 +36,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Get-ChildItem -Path bin -Recurse -Filter '*CustomMacroPlugin*.dll' -File |
-            Copy-Item -Destination artifacts -Force
-          if (-not (Get-ChildItem artifacts -Filter '*.dll' -File)) {
-            throw "No CustomMacroPlugin DLLs were produced."
-          }
+          $plugins = Get-ChildItem -Path "D:\bin" -Recurse -Filter '*CustomMacroPlugin*.dll' -File
+          if (-not $plugins) { throw "No CustomMacroPlugin DLLs were produced under D:\bin." }
+          $plugins | Copy-Item -Destination artifacts -Force
           Get-ChildItem artifacts -File | Select-Object Name, Length
 
       - name: Upload compiled plugins
