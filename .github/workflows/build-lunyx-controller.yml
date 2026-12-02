@@ -1,0 +1,47 @@
+name: Build Lunyx Controller Extension
+
+on:
+  push:
+    branches: [lunyx/controller-engine]
+    paths:
+      - 'CustomMacroPlugin1/MacroSample/Game_LunyxController.cs'
+      - '.github/workflows/build-lunyx-controller.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore CustomMacroExtension.sln
+
+      - name: Build plugins
+        run: dotnet build CustomMacroExtension.sln --configuration Release --no-restore --verbosity minimal
+
+      - name: Collect plugin DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $plugins = Get-ChildItem -Path "D:\bin" -Recurse -Filter '*CustomMacroPlugin*.dll' -File
+          if (-not $plugins) { throw "No CustomMacroPlugin DLLs were produced under D:\bin." }
+          $plugins | Copy-Item -Destination artifacts -Force
+          Get-ChildItem artifacts -File | Select-Object Name, Length
+
+      - name: Upload compiled plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lunyx-Controller-Extension-DS4Windows-3.3.3
+          path: artifacts/*.dll
+          if-no-files-found: error
+          retention-days: 30
