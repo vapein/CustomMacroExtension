@@ -7,7 +7,7 @@ namespace CustomMacroPlugin1.MacroSample
 {
     /// <summary>
     /// Configurable controller actions exposed through the CustomMacroExtension tree UI.
-    /// All actions are opt-in except the R2 trigger gate.
+    /// Actions are opt-in; the R2 trigger gate is enabled by default.
     /// </summary>
     partial class Game_LunyxController
     {
