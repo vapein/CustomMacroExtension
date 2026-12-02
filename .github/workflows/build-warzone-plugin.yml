@@ -6,6 +6,9 @@ on:
       - warzone-aim-macros
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
@@ -24,12 +27,19 @@ jobs:
       - name: Build plugin
         run: dotnet build CustomMacroPlugin1/CustomMacroPlugin1.csproj --configuration Release --no-restore -p:Platform=x64
 
+      - name: Collect built plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $dll = Get-ChildItem -Path "D:\bin" -Recurse -Filter "CustomMacroPlugin1.dll" -File | Select-Object -First 1
+          if (-not $dll) { throw "CustomMacroPlugin1.dll was not found under D:\bin." }
+          Copy-Item $dll.FullName -Destination "artifacts\CustomMacroPlugin1.dll" -Force
+          Get-Item "artifacts\CustomMacroPlugin1.dll" | Select-Object Name, Length
+
       - name: Upload plugin DLL
         uses: actions/upload-artifact@v4
         with:
           name: Warzone-CustomMacroPlugin1
-          path: |
-            bin/**/CustomMacroPlugin1.dll
-            bin/**/CustomMacroPlugin1.pdb
+          path: artifacts/CustomMacroPlugin1.dll
           if-no-files-found: error
           retention-days: 14
