@@ -108,15 +108,15 @@ namespace CustomMacroPlugin1.MacroSample
             if (MainGate[2].Enable && RealDS4.LY < 80 && !ads)
                 VirtualDS4.L3 = true;
 
-            // One shared recoil value is used for all firing states.
+            ApplyRapidFire(firing);
+            ApplyCircleShake(ads, firing);
+
+            // Apply recoil last so the circle pattern does not overwrite the recoil correction.
             if (MainGate[3].Enable && firing)
             {
                 int direction = MainGate[3][0].Enable ? -1 : 1;
                 VirtualDS4.RY = ClampByte(VirtualDS4.RY + direction * (int)Math.Round(Settings.RecoilStrength));
             }
-
-            ApplyRapidFire(firing);
-            ApplyCircleShake(ads, firing);
         }
 
         private void ApplyRapidFire(bool firing)
@@ -129,7 +129,12 @@ namespace CustomMacroPlugin1.MacroSample
             }
 
             long now = Environment.TickCount64;
-            if (rapidFireNextTick == 0 || now >= rapidFireNextTick)
+            if (rapidFireNextTick == 0)
+            {
+                rapidFirePressed = true;
+                rapidFireNextTick = now + Math.Max(20, (long)Math.Round(Settings.RapidFireInterval));
+            }
+            else if (now >= rapidFireNextTick)
             {
                 rapidFirePressed = !rapidFirePressed;
                 rapidFireNextTick = now + Math.Max(20, (long)Math.Round(Settings.RapidFireInterval));
@@ -151,8 +156,11 @@ namespace CustomMacroPlugin1.MacroSample
             if (leftNode.Enable && (leftTest || (ads && firing)))
             {
                 ApplyCircle(
-                    ref VirtualDS4.LX, ref VirtualDS4.LY,
+                    RealDS4.LX, RealDS4.LY,
+                    out byte leftX, out byte leftY,
                     Settings.LeftSpeed, Settings.LeftRadius, Settings.LeftShake, seconds);
+                VirtualDS4.LX = leftX;
+                VirtualDS4.LY = leftY;
             }
 
             var rightNode = MainGate[5][1];
@@ -162,13 +170,17 @@ namespace CustomMacroPlugin1.MacroSample
             if (rightTest || rightAdsOnly || rightAdsAndFire)
             {
                 ApplyCircle(
-                    ref VirtualDS4.RX, ref VirtualDS4.RY,
+                    RealDS4.RX, RealDS4.RY,
+                    out byte rightX, out byte rightY,
                     Settings.RightSpeed, Settings.RightRadius, Settings.RightShake, seconds);
+                VirtualDS4.RX = rightX;
+                VirtualDS4.RY = rightY;
             }
         }
 
         private static void ApplyCircle(
-            ref byte x, ref byte y,
+            byte baseX, byte baseY,
+            out byte x, out byte y,
             double speedDegreesPerSecond, double radius, double shake, double seconds)
         {
             double angle = seconds * speedDegreesPerSecond * Math.PI / 180.0;
@@ -179,8 +191,8 @@ namespace CustomMacroPlugin1.MacroSample
             double offsetY = Math.Sin(angle) * radius * 127.0
                            + Math.Cos(shakeAngle) * shake * 127.0;
 
-            x = ClampByte((int)Math.Round(x + offsetX));
-            y = ClampByte((int)Math.Round(y + offsetY));
+            x = ClampByte((int)Math.Round(baseX + offsetX));
+            y = ClampByte((int)Math.Round(baseY + offsetY));
         }
 
         private static byte ClampByte(int value)
