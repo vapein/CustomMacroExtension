@@ -1,0 +1,35 @@
+name: Build CustomMacroPlugin1
+
+on:
+  push:
+    branches:
+      - warzone-aim-macros
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore CustomMacroPlugin1/CustomMacroPlugin1.csproj
+
+      - name: Build plugin
+        run: dotnet build CustomMacroPlugin1/CustomMacroPlugin1.csproj --configuration Release --no-restore -p:Platform=x64
+
+      - name: Upload plugin DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: Warzone-CustomMacroPlugin1
+          path: |
+            bin/**/CustomMacroPlugin1.dll
+            bin/**/CustomMacroPlugin1.pdb
+          if-no-files-found: error
+          retention-days: 14
