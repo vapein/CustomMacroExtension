@@ -14,6 +14,7 @@ namespace CustomMacroPlugin1.MacroSample
         private sealed class ControllerSettings : ObservableObject
         {
             private double recoilStrength = 25;
+            private double xAxisRecoil = 0;
             private double rapidFireInterval = 80;
             private double leftSpeed = 20;
             private double leftRadius = 0.10;
@@ -23,6 +24,7 @@ namespace CustomMacroPlugin1.MacroSample
             private double rightShake = 0.00;
 
             public double RecoilStrength { get => recoilStrength; set => SetProperty(ref recoilStrength, value); }
+            public double XAxisRecoil { get => xAxisRecoil; set => SetProperty(ref xAxisRecoil, value); }
             public double RapidFireInterval { get => rapidFireInterval; set => SetProperty(ref rapidFireInterval, value); }
             public double LeftSpeed { get => leftSpeed; set => SetProperty(ref leftSpeed, value); }
             public double LeftRadius { get => leftRadius; set => SetProperty(ref leftRadius, value); }
@@ -55,6 +57,10 @@ namespace CustomMacroPlugin1.MacroSample
             MainGate[3][1].AddEx(() => CreateSlider(
                 0, 100, Settings, nameof(Settings.RecoilStrength), 1,
                 sliderTextPrefix: "strength:", defalutValue: 25, sliderTextSuffix: "units"));
+            MainGate[3].Add(CreateTVN("X-Axis AntiRecoil (Gunfire)"));          // [3][2]
+            MainGate[3][2].AddEx(() => CreateSlider(
+                -100, 100, Settings, nameof(Settings.XAxisRecoil), 1,
+                sliderTextPrefix: "strength:", defalutValue: 0, sliderTextSuffix: "units"));
 
             MainGate.Add(CreateTVN("RapidFire", enable: false));                     // [4]
             MainGate[4].AddEx(() => CreateSlider(
@@ -116,6 +122,7 @@ namespace CustomMacroPlugin1.MacroSample
             {
                 int direction = MainGate[3][0].Enable ? -1 : 1;
                 VirtualDS4.RY = ClampByte(VirtualDS4.RY + direction * (int)Math.Round(Settings.RecoilStrength));
+                VirtualDS4.RX = ClampByte(VirtualDS4.RX + (int)Math.Round(Settings.XAxisRecoil));
             }
         }
 
@@ -164,7 +171,7 @@ namespace CustomMacroPlugin1.MacroSample
             }
 
             var rightNode = MainGate[5][1];
-            bool rightTest = rightNode[2].Enable;
+            bool rightTest = rightNode.Enable && rightNode[2].Enable;
             bool rightAdsOnly = rightNode.Enable && rightNode[0].Enable && ads && !firing;
             bool rightAdsAndFire = rightNode.Enable && rightNode[1].Enable && ads && firing;
             if (rightTest || rightAdsOnly || rightAdsAndFire)
