@@ -1,0 +1,52 @@
+name: Build CustomMacroExtension plugins
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'CustomMacroExtension.sln'
+      - '**/*.cs'
+      - '**/*.csproj'
+      - 'SharedLibs/Libs/**'
+      - '.github/workflows/build-plugins.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore CustomMacroExtension.sln
+
+      - name: Build plugins
+        run: dotnet build CustomMacroExtension.sln --configuration Release --no-restore --verbosity minimal
+
+      - name: Collect plugin DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Get-ChildItem -Path bin -Recurse -Filter '*CustomMacroPlugin*.dll' -File |
+            Copy-Item -Destination artifacts -Force
+          if (-not (Get-ChildItem artifacts -Filter '*.dll' -File)) {
+            throw "No CustomMacroPlugin DLLs were produced."
+          }
+          Get-ChildItem artifacts -File | Select-Object Name, Length
+
+      - name: Upload compiled plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: CustomMacroExtension-DS4Windows-3.3.3
+          path: artifacts/*.dll
+          if-no-files-found: error
+          retention-days: 30
